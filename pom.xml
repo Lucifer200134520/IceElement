@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://apache.org"
+         xmlns:xsi="http://w3.org"
+>
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>com.myaddons</groupId>
+    <artifactId>IceElement</artifactId>
+    <version>1.0-SNAPSHOT</version>
+
+    <properties>
+        <maven.compiler.source>16</maven.compiler.source>
+        <maven.compiler.target>16</maven.compiler.target>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+
+    <dependencies>
+        <!-- Зависимость Purpur/Spigot API 1.16.5 из локальной папки libs -->
+        <dependency>
+            <groupId>org.spigotmc</groupId>
+            <artifactId>spigot-api</artifactId>
+            <version>1.16.5-R0.1-SNAPSHOT</version>
+            <scope>system</scope>
+            <systemPath>${project.basedir}/libs/spigot-api.jar</systemPath>
+        </dependency>
+
+        <!-- Зависимость ProjectKorra 1.12.0 из локальной папки libs -->
+        <dependency>
+            <groupId>com.projectkorra</groupId>
+            <artifactId>projectkorra</artifactId>
+            <version>1.12.0</version>
+            <scope>system</scope>
+            <systemPath>${project.basedir}/libs/ProjectKorra-1.12.0.jar</systemPath>
+        </dependency>
+    </dependencies>
+</project>

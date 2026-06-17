@@ -1,0 +1,9 @@
+<component name="libraryTable">
+  <library name="spigot-api">
+    <CLASSES>
+      <root url="jar://$PROJECT_DIR$/libs/spigot-api.jar!/" />
+    </CLASSES>
+    <JAVADOC />
+    <SOURCES />
+  </library>
+</component>
