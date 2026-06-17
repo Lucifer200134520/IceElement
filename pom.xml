@@ -15,7 +15,7 @@
     </properties>
 
     <dependencies>
-        <!-- Зависимость Purpur/Spigot API 1.16.5 из локальной папки libs -->
+        
         <dependency>
             <groupId>org.spigotmc</groupId>
             <artifactId>spigot-api</artifactId>
@@ -24,7 +24,7 @@
             <systemPath>${project.basedir}/libs/spigot-api.jar</systemPath>
         </dependency>
 
-        <!-- Зависимость ProjectKorra 1.12.0 из локальной папки libs -->
+        
         <dependency>
             <groupId>com.projectkorra</groupId>
             <artifactId>projectkorra</artifactId>
