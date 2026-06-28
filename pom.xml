@@ -24,6 +24,10 @@
 
     <dependencies>
 
+
+
+        
+
         <dependency>
             <groupId>com.destroystokyo.paper</groupId>
             <artifactId>paper-api</artifactId>
@@ -31,7 +35,11 @@
             <scope>provided</scope>
         </dependency>
 
-        <!-- Твой локальный ProjectKorra (берем из папки libs) -->
+
+
+
+        
+
         <dependency>
             <groupId>com.projectkorra</groupId>
             <artifactId>projectkorra</artifactId>
