@@ -14,6 +14,7 @@ import org.bukkit.Sound;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -173,7 +174,8 @@ public class FireComet extends FireAbility implements AddonAbility, Listener {
         }
 
         for (Entity entity : flightLoc.getWorld().getNearbyEntities(flightLoc, 2.5, 2.5, 2.5)) {
-            if (entity instanceof LivingEntity && !entity.equals(player)) {
+            // Игнорируем самого игрока и стойки для брони (ArmorStand)
+            if (entity instanceof LivingEntity && !entity.equals(player) && !(entity instanceof ArmorStand)) {
                 explode();
                 return;
             }
@@ -205,7 +207,7 @@ public class FireComet extends FireAbility implements AddonAbility, Listener {
 
     private void destroyBlocksInRadius(Location loc, double radius) {
         if (loc.getWorld() == null) return;
-        int r = (int) Math.ceil(radius) + 1; // +1 для захвата краев под поджог
+        int r = (int) Math.ceil(radius) + 1;
         for (int x = -r; x <= r; x++) {
             for (int y = -r; y <= r; y++) {
                 for (int z = -r; z <= r; z++) {
@@ -335,7 +337,7 @@ public class FireComet extends FireAbility implements AddonAbility, Listener {
         flightLoc.getWorld().playSound(flightLoc, Sound.ENTITY_GENERIC_EXPLODE, 1.8f, 0.6f);
         flightLoc.getWorld().playSound(flightLoc, Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 1.3f, 0.7f);
 
-        int r = (int) explodeRadius + 2; // Увеличено для захвата краев кратера огнем
+        int r = (int) explodeRadius + 2;
         for (int x = -r; x <= r; x++) {
             for (int y = -r; y <= r; y++) {
                 for (int z = -r; z <= r; z++) {
@@ -391,8 +393,22 @@ public class FireComet extends FireAbility implements AddonAbility, Listener {
 
         for (Entity entity : flightLoc.getWorld().getNearbyEntities(flightLoc, explodeRadius, explodeRadius, explodeRadius)) {
             if (entity instanceof LivingEntity && !entity.equals(player)) {
+
+
+                if (entity instanceof ArmorStand) {
+                    continue;
+                }
+
                 LivingEntity living = (LivingEntity) entity;
-                DamageHandler.damageEntity(living, damage, this);
+
+
+                if (living instanceof Player) {
+                    DamageHandler.damageEntity(living, damage, this);
+                }
+
+                else {
+                    living.damage(damage, player);
+                }
 
                 // НОВОЕ: Увеличено время поджога сущностей с 5 до 8 секунд
                 living.setFireTicks(160);

@@ -16,14 +16,19 @@ import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.block.Block;
 import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerToggleSneakEvent;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.inventory.meta.PotionMeta;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
+import org.bukkit.potion.PotionType;
 import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
@@ -52,6 +57,16 @@ public class Hakuren extends IceAbility implements AddonAbility {
         super(player);
         if (bPlayer == null || !bPlayer.canBend(this) || bPlayer.isOnCooldown(this)) return;
 
+        // НОВОЕ: Проверка на наличие источника (вода, лед, бутылек)
+        if (!hasSource(player)) {
+            return;
+        }
+
+        // НОВОЕ: Проверка на приват в точке начала каста
+        if (GeneralMethods.isRegionProtectedFromBuild(this, player.getLocation())) {
+            return;
+        }
+
         setFields();
         this.isCharged = false;
         this.isFiring = false;
@@ -60,6 +75,48 @@ public class Hakuren extends IceAbility implements AddonAbility {
         this.damagedEntities = new ArrayList<>();
 
         start();
+    }
+
+    // НОВОЕ: Метод для проверки наличия льда или воды
+    private boolean hasSource(Player player) {
+        // 1. Проверяем инвентарь игрока
+        for (ItemStack item : player.getInventory().getContents()) {
+            if (item == null) continue;
+            Material mat = item.getType();
+
+            if (mat == Material.WATER_BUCKET || mat == Material.ICE || mat == Material.PACKED_ICE || mat == Material.BLUE_ICE) {
+                return true;
+            }
+
+            if (mat == Material.POTION) {
+                ItemMeta meta = item.getItemMeta();
+                if (meta instanceof PotionMeta) {
+                    PotionMeta pMeta = (PotionMeta) meta;
+                    if (pMeta.getBasePotionData().getType() == PotionType.WATER) {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        // 2. Проверяем блоки вокруг игрока в радиусе 5 блоков
+        Location loc = player.getLocation();
+        int radius = 5;
+        for (int x = -radius; x <= radius; x++) {
+            for (int y = -radius; y <= radius; y++) {
+                for (int z = -radius; z <= radius; z++) {
+                    if (x * x + y * y + z * z <= radius * radius) {
+                        Block block = loc.clone().add(x, y, z).getBlock();
+                        Material mat = block.getType();
+                        if (mat == Material.WATER || mat == Material.ICE || mat == Material.PACKED_ICE || mat == Material.BLUE_ICE || mat == Material.SNOW_BLOCK || mat == Material.SNOW) {
+                            return true;
+                        }
+                    }
+                }
+            }
+        }
+
+        return false;
     }
 
     private void setFields() {
@@ -124,6 +181,13 @@ public class Hakuren extends IceAbility implements AddonAbility {
             }
 
             currentLoc.add(direction.clone().multiply(speed));
+
+            // НОВОЕ: Если лавина влетает в чужой приват - она рассеивается
+            if (GeneralMethods.isRegionProtectedFromBuild(this, currentLoc)) {
+                remove();
+                return;
+            }
+
             Block currentBlock = currentLoc.getBlock();
 
             // Проверка столкновения со стеной
@@ -160,19 +224,28 @@ public class Hakuren extends IceAbility implements AddonAbility {
                 Block b = iceLoc.getBlock();
 
                 if (b.getType() == Material.AIR || !b.getType().isSolid() || isWater(b)) {
-                    TempBlock tb = new TempBlock(b, Material.PACKED_ICE);
-                    tempBlocks.add(tb);
-                    tb.setRevertTime(revertTime);
+                    // НОВОЕ: Дополнительная проверка на приват для каждого блока следа
+                    if (!GeneralMethods.isRegionProtectedFromBuild(this, iceLoc)) {
+                        TempBlock tb = new TempBlock(b, Material.PACKED_ICE);
+                        tempBlocks.add(tb);
+                        tb.setRevertTime(revertTime);
+                    }
                 }
             }
 
             // Урон и Knockback
             for (Entity entity : GeneralMethods.getEntitiesAroundPoint(currentLoc, currentRadius)) {
-                if (entity instanceof LivingEntity && entity.getEntityId() != player.getEntityId() && !damagedEntities.contains(entity)) {
+                // НОВОЕ: Игнорируем ArmorStand
+                if (entity instanceof LivingEntity && entity.getEntityId() != player.getEntityId() && !(entity instanceof ArmorStand) && !damagedEntities.contains(entity)) {
                     LivingEntity le = (LivingEntity) entity;
                     damagedEntities.add(le);
 
-                    DamageHandler.damageEntity(le, damage, this);
+                    // НОВОЕ: Разделение урона (мобы / игроки)
+                    if (le instanceof Player) {
+                        DamageHandler.damageEntity(le, damage, this);
+                    } else {
+                        le.damage(damage, player);
+                    }
 
                     le.setVelocity(direction.clone().multiply(1.8).setY(0.5));
                     le.addPotionEffect(new PotionEffect(PotionEffectType.SLOW, 60, 4));
@@ -202,7 +275,7 @@ public class Hakuren extends IceAbility implements AddonAbility {
 
     @Override
     public String getDescription() {
-        return "Зажмите Shift, чтобы собрать ледяную энергию. Когда раздастся звон, отпустите Shift, чтобы выпустить колоссальную лавину льда.";
+        return "Зажмите Shift, чтобы собрать ледяную энергию. Когда раздастся звон, отпустите Shift, чтобы выпустить колоссальную лавину льда. (Требуется источник воды или льда)";
     }
 
     @Override

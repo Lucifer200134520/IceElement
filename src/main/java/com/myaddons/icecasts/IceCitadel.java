@@ -19,6 +19,7 @@ import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.block.Block;
 import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -72,6 +73,11 @@ public class IceCitadel extends IceAbility implements AddonAbility, ComboAbility
             this.centerLoc = target;
         }
 
+        // НОВОЕ: Проверка центральной точки на приват
+        if (GeneralMethods.isRegionProtectedFromBuild(this, centerLoc)) {
+            return; // Отменяем каст, если центр в привате
+        }
+
         this.startTime = System.currentTimeMillis();
         this.tempBlocks = new ArrayList<>();
 
@@ -80,15 +86,12 @@ public class IceCitadel extends IceAbility implements AddonAbility, ComboAbility
         if (!tempBlocks.isEmpty()) {
             start();
 
-
             bPlayer.addCooldown("IceCitadel", cooldown);
-
 
             FileConfiguration config = ConfigManager.defaultConfig.get();
             long lanceCd = config.getLong("ExtraAbilities.Lucifer200134520.IceLance.Cooldown", 6000);
             long mirrorsCd = config.getLong("ExtraAbilities.Lucifer200134520.IceMirrors.PlaceCooldown", 2000);
             long tensouCd = config.getLong("ExtraAbilities.Lucifer200134520.TensouHorin.Cooldown", 10000);
-
 
             bPlayer.addCooldown("IceLance", Math.max(lanceCd, duration));
             bPlayer.addCooldown("IceMirrors", Math.max(mirrorsCd, duration));
@@ -121,6 +124,11 @@ public class IceCitadel extends IceAbility implements AddonAbility, ComboAbility
 
                     if (isWall || isRoof || isFloor) {
                         Block b = centerLoc.clone().add(x, y, z).getBlock();
+
+                        // НОВОЕ: Проверка каждого блока, чтобы башня не "залезла" в чужой регион
+                        if (GeneralMethods.isRegionProtectedFromBuild(this, b.getLocation())) {
+                            continue;
+                        }
 
                         if (isFloor) {
                             if (b.getType() != Material.BEDROCK && b.getType() != Material.BARRIER) {
@@ -182,9 +190,15 @@ public class IceCitadel extends IceAbility implements AddonAbility, ComboAbility
                 }
 
                 for (Entity entity : GeneralMethods.getEntitiesAroundPoint(impactLoc, 2.0)) {
-                    if (entity instanceof LivingEntity && entity.getEntityId() != player.getEntityId()) {
+                    if (entity instanceof LivingEntity && entity.getEntityId() != player.getEntityId() && !(entity instanceof ArmorStand)) {
                         LivingEntity le = (LivingEntity) entity;
-                        DamageHandler.damageEntity(le, damage, this);
+
+                        if (le instanceof Player) {
+                            DamageHandler.damageEntity(le, damage, this);
+                        } else {
+                            le.damage(damage, player); // Обход бага для мобов, как в комете
+                        }
+
                         le.addPotionEffect(new PotionEffect(PotionEffectType.SLOW, 60, 2));
                     }
                 }
@@ -243,9 +257,9 @@ public class IceCitadel extends IceAbility implements AddonAbility, ComboAbility
     public void load() {
         FileConfiguration config = ConfigManager.defaultConfig.get();
         String path = "ExtraAbilities.Lucifer200134520.IceCitadel.";
-        config.addDefault(path + "Cooldown", 20000);
+        config.addDefault(path + "Cooldown", 60000);
         config.addDefault(path + "Duration", 8000);
-        config.addDefault(path + "Damage", 4.0);
+        config.addDefault(path + "Damage", 1.0);
         config.addDefault(path + "Radius", 5);
         config.addDefault(path + "Height", 10);
         ConfigManager.defaultConfig.save();

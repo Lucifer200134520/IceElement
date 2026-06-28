@@ -13,7 +13,9 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
+import org.bukkit.block.Block;
 import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -22,6 +24,10 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerToggleSneakEvent;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.inventory.meta.PotionMeta;
+import org.bukkit.potion.PotionType;
 import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
@@ -52,6 +58,11 @@ public class IceLance extends IceAbility implements AddonAbility {
         super(player);
         if (bPlayer == null || !bPlayer.canBend(this) || bPlayer.isOnCooldown(this)) return;
 
+        // НОВОЕ: Проверка на наличие источника (вода, лед, бутылек)
+        if (!hasSource(player)) {
+            return; // Если источника нет — способность просто не сработает
+        }
+
         IceLance oldAbility = getAbility(player, IceLance.class);
         if (oldAbility != null) {
             oldAbility.remove();
@@ -76,6 +87,50 @@ public class IceLance extends IceAbility implements AddonAbility {
         }
     }
 
+    // НОВОЕ: Метод для проверки наличия льда или воды
+    private boolean hasSource(Player player) {
+        // 1. Проверяем инвентарь игрока
+        for (ItemStack item : player.getInventory().getContents()) {
+            if (item == null) continue;
+            Material mat = item.getType();
+
+            // Если есть ведро воды или лед
+            if (mat == Material.WATER_BUCKET || mat == Material.ICE || mat == Material.PACKED_ICE || mat == Material.BLUE_ICE) {
+                return true;
+            }
+
+            // Если есть бутылек с водой
+            if (mat == Material.POTION) {
+                ItemMeta meta = item.getItemMeta();
+                if (meta instanceof PotionMeta) {
+                    PotionMeta pMeta = (PotionMeta) meta;
+                    if (pMeta.getBasePotionData().getType() == PotionType.WATER) {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        // 2. Проверяем блоки вокруг игрока в радиусе 5 блоков
+        Location loc = player.getLocation();
+        int radius = 5;
+        for (int x = -radius; x <= radius; x++) {
+            for (int y = -radius; y <= radius; y++) {
+                for (int z = -radius; z <= radius; z++) {
+                    if (x * x + y * y + z * z <= radius * radius) {
+                        Block block = loc.clone().add(x, y, z).getBlock();
+                        Material mat = block.getType();
+                        if (mat == Material.WATER || mat == Material.ICE || mat == Material.PACKED_ICE || mat == Material.BLUE_ICE || mat == Material.SNOW_BLOCK || mat == Material.SNOW) {
+                            return true;
+                        }
+                    }
+                }
+            }
+        }
+
+        return false;
+    }
+
     private void setFields() {
         FileConfiguration config = ConfigManager.defaultConfig.get();
         String path = "ExtraAbilities.Lucifer200134520.IceLance.";
@@ -96,7 +151,6 @@ public class IceLance extends IceAbility implements AddonAbility {
             return;
         }
 
-
         boolean isTimeUp = System.currentTimeMillis() > startTime + duration;
 
         currentAngle += 6.0;
@@ -107,21 +161,18 @@ public class IceLance extends IceAbility implements AddonAbility {
             Lance lance = iterator.next();
 
             if (!lance.isFired) {
-
                 if (isTimeUp) {
                     iterator.remove();
                     continue;
                 }
                 lance.updateOrbit();
             } else {
-
                 boolean hit = lance.progressFlight();
                 if (hit) {
                     iterator.remove();
                 }
             }
         }
-
 
         if (lances.isEmpty()) {
             remove();
@@ -174,8 +225,16 @@ public class IceLance extends IceAbility implements AddonAbility {
             }
 
             for (Entity entity : GeneralMethods.getEntitiesAroundPoint(currentLocation, 1.2)) {
-                if (entity instanceof LivingEntity && entity.getEntityId() != player.getEntityId()) {
-                    DamageHandler.damageEntity(entity, orbitDamage, IceLance.this);
+                // НОВОЕ: Игнорируем стойки для брони (ArmorStand)
+                if (entity instanceof LivingEntity && entity.getEntityId() != player.getEntityId() && !(entity instanceof ArmorStand)) {
+                    LivingEntity le = (LivingEntity) entity;
+
+                    // НОВОЕ: Разделение урона для мобов и игроков
+                    if (le instanceof Player) {
+                        DamageHandler.damageEntity(le, orbitDamage, IceLance.this);
+                    } else {
+                        le.damage(orbitDamage, player);
+                    }
 
                     Vector pushDir = entity.getLocation().toVector().subtract(player.getLocation().toVector()).normalize();
                     entity.setVelocity(pushDir.multiply(0.6).setY(0.2));
@@ -219,8 +278,16 @@ public class IceLance extends IceAbility implements AddonAbility {
                 }
 
                 for (Entity entity : GeneralMethods.getEntitiesAroundPoint(currentLocation, 1.5)) {
-                    if (entity instanceof LivingEntity && entity.getEntityId() != player.getEntityId()) {
-                        DamageHandler.damageEntity(entity, damage, IceLance.this);
+                    // НОВОЕ: Игнорируем стойки для брони
+                    if (entity instanceof LivingEntity && entity.getEntityId() != player.getEntityId() && !(entity instanceof ArmorStand)) {
+                        LivingEntity le = (LivingEntity) entity;
+
+                        // НОВОЕ: Разделение урона для мобов и игроков
+                        if (le instanceof Player) {
+                            DamageHandler.damageEntity(le, damage, IceLance.this);
+                        } else {
+                            le.damage(damage, player);
+                        }
 
                         Vector kb = direction.clone().multiply(0.8).setY(0.3);
                         entity.setVelocity(kb);

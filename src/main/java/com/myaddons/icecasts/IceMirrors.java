@@ -16,6 +16,7 @@ import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.block.Block;
 import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -24,8 +25,12 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerToggleSneakEvent;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.inventory.meta.PotionMeta;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
+import org.bukkit.potion.PotionType;
 import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
@@ -49,6 +54,11 @@ public class IceMirrors extends IceAbility implements AddonAbility {
         super(player);
         if (bPlayer == null || !bPlayer.canBend(this) || bPlayer.isOnCooldown(this)) return;
 
+        // НОВОЕ: Проверка на наличие источника воды или льда
+        if (!hasSource(player)) {
+            return;
+        }
+
         setFields();
 
         List<IceMirrors> activeMirrors = new ArrayList<>(getAbilities(player, IceMirrors.class));
@@ -60,6 +70,12 @@ public class IceMirrors extends IceAbility implements AddonAbility {
         if (targetBlock == null || targetBlock.getType() == Material.AIR) return;
 
         this.centerLoc = targetBlock.getLocation().add(0, 1, 0);
+
+        // НОВОЕ: Проверка на приват (нельзя ставить зеркала на чужой территории)
+        if (GeneralMethods.isRegionProtectedFromBuild(this, centerLoc)) {
+            return;
+        }
+
         this.mirrorBlocks = new ArrayList<>();
         this.startTime = System.currentTimeMillis();
 
@@ -72,6 +88,47 @@ public class IceMirrors extends IceAbility implements AddonAbility {
                 centerLoc.getWorld().playSound(centerLoc, Sound.BLOCK_GLASS_PLACE, 1.0F, 1.2F);
             }
         }
+    }
+
+    // НОВОЕ: Метод проверки источника воды/льда
+    private boolean hasSource(Player player) {
+        // 1. Проверяем инвентарь игрока
+        for (ItemStack item : player.getInventory().getContents()) {
+            if (item == null) continue;
+            Material mat = item.getType();
+
+            if (mat == Material.WATER_BUCKET || mat == Material.ICE || mat == Material.PACKED_ICE || mat == Material.BLUE_ICE) {
+                return true;
+            }
+
+            if (mat == Material.POTION) {
+                ItemMeta meta = item.getItemMeta();
+                if (meta instanceof PotionMeta) {
+                    PotionMeta pMeta = (PotionMeta) meta;
+                    if (pMeta.getBasePotionData().getType() == PotionType.WATER) {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        // 2. Проверяем блоки вокруг игрока в радиусе 5 блоков
+        Location loc = player.getLocation();
+        int radius = 5;
+        for (int x = -radius; x <= radius; x++) {
+            for (int y = -radius; y <= radius; y++) {
+                for (int z = -radius; z <= radius; z++) {
+                    if (x * x + y * y + z * z <= radius * radius) {
+                        Block block = loc.clone().add(x, y, z).getBlock();
+                        Material mat = block.getType();
+                        if (mat == Material.WATER || mat == Material.ICE || mat == Material.PACKED_ICE || mat == Material.BLUE_ICE || mat == Material.SNOW_BLOCK || mat == Material.SNOW) {
+                            return true;
+                        }
+                    }
+                }
+            }
+        }
+        return false;
     }
 
     private void setFields() {
@@ -95,7 +152,9 @@ public class IceMirrors extends IceAbility implements AddonAbility {
             for (int h = 0; h <= 2; h++) {
                 Location loc = centerLoc.clone().add(right.clone().multiply(w)).add(0, h, 0);
                 Block b = loc.getBlock();
-                if (GeneralMethods.isTransparent(b)) {
+
+                // НОВОЕ: Дополнительная проверка на приват для каждого блока зеркала
+                if (GeneralMethods.isTransparent(b) && !GeneralMethods.isRegionProtectedFromBuild(this, loc)) {
                     TempBlock tb = new TempBlock(b, Material.ICE);
                     mirrorBlocks.add(tb);
                 }
@@ -159,9 +218,18 @@ public class IceMirrors extends IceAbility implements AddonAbility {
         centerLoc.getWorld().spawnParticle(Particle.BLOCK_CRACK, centerLoc.clone().add(0,1,0), 100, 1.0, 1.0, 1.0, 0.2, Bukkit.createBlockData(Material.ICE));
 
         for (Entity entity : GeneralMethods.getEntitiesAroundPoint(centerLoc, shatterRadius)) {
-            if (entity instanceof LivingEntity && entity.getEntityId() != player.getEntityId()) {
-                DamageHandler.damageEntity(entity, damage, this);
-                ((LivingEntity) entity).addPotionEffect(new PotionEffect(PotionEffectType.SLOW, 60, 2));
+            // НОВОЕ: Игнорируем стойки для брони (ArmorStand)
+            if (entity instanceof LivingEntity && entity.getEntityId() != player.getEntityId() && !(entity instanceof ArmorStand)) {
+                LivingEntity le = (LivingEntity) entity;
+
+                // НОВОЕ: Разделение урона (мобы / игроки)
+                if (le instanceof Player) {
+                    DamageHandler.damageEntity(le, damage, this);
+                } else {
+                    le.damage(damage, player);
+                }
+
+                le.addPotionEffect(new PotionEffect(PotionEffectType.SLOW, 60, 2));
             }
         }
         remove();
@@ -191,7 +259,7 @@ public class IceMirrors extends IceAbility implements AddonAbility {
 
     @Override
     public String getDescription() {
-        return "Ледяные Зеркала. Нажмите Shift, чтобы установить зеркало. Наведитесь на установленное зеркало и нажмите ЛКМ, чтобы телепортироваться к нему. Цельтесь в центр зеркала:)";
+        return "Ледяные Зеркала. Нажмите Shift, чтобы установить зеркало. Наведитесь на установленное зеркало и нажмите ЛКМ, чтобы телепортироваться к нему. Цельтесь в центр зеркала:) (Требуется источник воды или льда)";
     }
 
     @Override
