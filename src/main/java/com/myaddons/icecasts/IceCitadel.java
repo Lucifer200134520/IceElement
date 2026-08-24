@@ -73,9 +73,9 @@ public class IceCitadel extends IceAbility implements AddonAbility, ComboAbility
             this.centerLoc = target;
         }
 
-        // НОВОЕ: Проверка центральной точки на приват
+        
         if (GeneralMethods.isRegionProtectedFromBuild(this, centerLoc)) {
-            return; // Отменяем каст, если центр в привате
+            return; 
         }
 
         this.startTime = System.currentTimeMillis();
@@ -125,7 +125,7 @@ public class IceCitadel extends IceAbility implements AddonAbility, ComboAbility
                     if (isWall || isRoof || isFloor) {
                         Block b = centerLoc.clone().add(x, y, z).getBlock();
 
-                        // НОВОЕ: Проверка каждого блока, чтобы башня не "залезла" в чужой регион
+                        
                         if (GeneralMethods.isRegionProtectedFromBuild(this, b.getLocation())) {
                             continue;
                         }
