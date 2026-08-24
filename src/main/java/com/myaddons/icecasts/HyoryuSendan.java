@@ -65,7 +65,7 @@ public class HyoryuSendan extends IceAbility implements AddonAbility, ComboAbili
         setFields();
         this.origin = player.getLocation().clone();
 
-        // НОВОЕ: Проверка, можно ли кастовать способность в данной точке (нет ли тут привата)
+        
         if (GeneralMethods.isRegionProtectedFromBuild(this, origin)) {
             return;
         }
@@ -93,10 +93,10 @@ public class HyoryuSendan extends IceAbility implements AddonAbility, ComboAbili
         FileConfiguration config = ConfigManager.defaultConfig.get();
         String path = "ExtraAbilities.Lucifer200134520.HyoryuSendan.";
         this.cooldown = config.getLong(path + "Cooldown", 15000);
-        this.duration = config.getLong(path + "Duration", 8000); // 8 секунд полета торнадо
+        this.duration = config.getLong(path + "Duration", 8000); 
         this.damage = config.getDouble(path + "DamagePerTick", 1.5);
-        this.speed = config.getDouble(path + "Speed", 0.4); // Скорость движения по прямой
-        this.maxRadius = config.getDouble(path + "MaxRadius", 4.5); // Ширина воронки наверху
+        this.speed = config.getDouble(path + "Speed", 0.4); 
+        this.maxRadius = config.getDouble(path + "MaxRadius", 4.5); 
         this.height = config.getInt(path + "Height", 12);
     }
 
@@ -115,7 +115,7 @@ public class HyoryuSendan extends IceAbility implements AddonAbility, ComboAbili
 
         currentLoc.add(direction.clone().multiply(speed));
 
-        // НОВОЕ: Если смерч залетает в защищенный регион, он исчезает
+        // WG проверка
         if (GeneralMethods.isRegionProtectedFromBuild(this, currentLoc)) {
             remove();
             return;
@@ -159,7 +159,7 @@ public class HyoryuSendan extends IceAbility implements AddonAbility, ComboAbili
         if (groundBlock.getType() == Material.AIR || !groundBlock.getType().isSolid()) {
             Block under = groundBlock.getLocation().subtract(0, 1, 0).getBlock();
             if (under.getType().isSolid() && under.getType() != Material.ICE) {
-                // НОВОЕ: Проверяем приват для каждого блока следа
+                
                 if (!GeneralMethods.isRegionProtectedFromBuild(this, under.getLocation())) {
                     TempBlock tb = new TempBlock(under, Material.ICE);
                     tb.setRevertTime(4000);
@@ -169,12 +169,12 @@ public class HyoryuSendan extends IceAbility implements AddonAbility, ComboAbili
         }
 
         for (Entity entity : GeneralMethods.getEntitiesAroundPoint(currentLoc.clone().add(0, height / 2.0, 0), maxRadius + 2)) {
-            // НОВОЕ: Добавлена проверка на ArmorStand
+            // проверка стенда
             if (entity instanceof LivingEntity && entity.getEntityId() != player.getEntityId() && !(entity instanceof ArmorStand)) {
                 LivingEntity le = (LivingEntity) entity;
 
                 if (ticks % 5 == 0) {
-                    // НОВОЕ: Разделяем урон (игроки/мобы)
+                    
                     if (le instanceof Player) {
                         DamageHandler.damageEntity(le, damage, this);
                     } else {
