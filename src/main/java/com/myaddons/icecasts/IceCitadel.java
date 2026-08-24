@@ -196,7 +196,7 @@ public class IceCitadel extends IceAbility implements AddonAbility, ComboAbility
                         if (le instanceof Player) {
                             DamageHandler.damageEntity(le, damage, this);
                         } else {
-                            le.damage(damage, player); // Обход бага для мобов, как в комете
+                            le.damage(damage, player);
                         }
 
                         le.addPotionEffect(new PotionEffect(PotionEffectType.SLOW, 60, 2));
