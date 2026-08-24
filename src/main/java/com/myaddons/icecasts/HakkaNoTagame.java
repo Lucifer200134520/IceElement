@@ -63,7 +63,7 @@ public class HakkaNoTagame extends IceAbility implements AddonAbility, ComboAbil
         setFields();
         this.center = player.getLocation().clone();
 
-        // НОВОЕ: Проверяем, не находится ли центр каста в чужом привате
+        
         if (GeneralMethods.isRegionProtectedFromBuild(this, center)) {
             return;
         }
@@ -177,15 +177,15 @@ public class HakkaNoTagame extends IceAbility implements AddonAbility, ComboAbil
                     LivingEntity le = (LivingEntity) entity;
                     caughtEnemies.add(le);
 
-                    // НОВОЕ: Наносим урон корректно (игрокам через PK, мобам через ядро)
+                    
                     if (le instanceof Player) {
                         DamageHandler.damageEntity(le, initialDamage, this);
                     } else {
                         le.damage(initialDamage, player);
                     }
 
-                    le.addPotionEffect(new PotionEffect(PotionEffectType.SLOW, (int)(freezeDuration / 50), 255)); // Полный паралич
-                    le.addPotionEffect(new PotionEffect(PotionEffectType.JUMP, (int)(freezeDuration / 50), 250)); // Блокировка прыжка
+                    le.addPotionEffect(new PotionEffect(PotionEffectType.SLOW, (int)(freezeDuration / 50), 255)); 
+                    le.addPotionEffect(new PotionEffect(PotionEffectType.JUMP, (int)(freezeDuration / 50), 250)); 
 
                     Location eloc = le.getLocation();
                     eloc.getWorld().playSound(eloc, Sound.BLOCK_GLASS_BREAK, 2.0F, 0.5F);
@@ -195,7 +195,7 @@ public class HakkaNoTagame extends IceAbility implements AddonAbility, ComboAbil
                             for (int dz = -1; dz <= 1; dz++) {
                                 Block b = eloc.clone().add(dx, y, dz).getBlock();
                                 if (b.getType() == Material.AIR || !b.getType().isSolid()) {
-                                    // НОВОЕ: Проверка привата при создании ледяного кокона
+                                    
                                     if (!GeneralMethods.isRegionProtectedFromBuild(this, b.getLocation())) {
                                         TempBlock tb = new TempBlock(b, Material.PACKED_ICE);
                                         tb.setRevertTime(freezeDuration + 1000);
@@ -232,7 +232,7 @@ public class HakkaNoTagame extends IceAbility implements AddonAbility, ComboAbil
                     if (x * x + z * z <= radius * radius) {
                         Block b = base.clone().add(x, y + 1, z).getBlock();
                         if (b.getType() == Material.AIR || !b.getType().isSolid()) {
-                            // НОВОЕ: Проверка привата при строительстве шипов
+                            
                             if (!GeneralMethods.isRegionProtectedFromBuild(this, b.getLocation())) {
                                 Material mat = (Math.random() > 0.4) ? Material.PACKED_ICE : Material.ICE;
                                 TempBlock tb = new TempBlock(b, mat);
@@ -266,7 +266,7 @@ public class HakkaNoTagame extends IceAbility implements AddonAbility, ComboAbil
 
             for (LivingEntity le : caughtEnemies) {
                 if (le != null && !le.isDead()) {
-                    // НОВОЕ: Наносим урон от взрыва корректно
+                    
                     if (le instanceof Player) {
                         DamageHandler.damageEntity(le, shatterDamage, this);
                     } else {
