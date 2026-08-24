@@ -57,12 +57,12 @@ public class Hakuren extends IceAbility implements AddonAbility {
         super(player);
         if (bPlayer == null || !bPlayer.canBend(this) || bPlayer.isOnCooldown(this)) return;
 
-        // НОВОЕ: Проверка на наличие источника (вода, лед, бутылек)
+        //  Проверка на наличие источника (вода, лед, бутылек)
         if (!hasSource(player)) {
             return;
         }
 
-        // НОВОЕ: Проверка на приват в точке начала каста
+        // WG проверка
         if (GeneralMethods.isRegionProtectedFromBuild(this, player.getLocation())) {
             return;
         }
@@ -77,9 +77,9 @@ public class Hakuren extends IceAbility implements AddonAbility {
         start();
     }
 
-    // НОВОЕ: Метод для проверки наличия льда или воды
+    //  наличие льда или воды
     private boolean hasSource(Player player) {
-        // 1. Проверяем инвентарь игрока
+        
         for (ItemStack item : player.getInventory().getContents()) {
             if (item == null) continue;
             Material mat = item.getType();
@@ -99,7 +99,7 @@ public class Hakuren extends IceAbility implements AddonAbility {
             }
         }
 
-        // 2. Проверяем блоки вокруг игрока в радиусе 5 блоков
+        
         Location loc = player.getLocation();
         int radius = 5;
         for (int x = -radius; x <= radius; x++) {
@@ -138,10 +138,10 @@ public class Hakuren extends IceAbility implements AddonAbility {
         }
 
         if (!isFiring) {
-            // ФАЗА 1: ЗАРЯДКА (Игрок удерживает Shift)
+            
             if (!player.isSneaking()) {
                 if (isCharged) {
-                    // Игрок отпустил Shift после зарядки -> ЗАПУСК ЛАВИНЫ
+                    
                     isFiring = true;
                     bPlayer.addCooldown(this);
 
@@ -154,12 +154,12 @@ public class Hakuren extends IceAbility implements AddonAbility {
                         origin.getWorld().playSound(origin, Sound.BLOCK_GLASS_BREAK, 2.0F, 0.5F);
                     }
                 } else {
-                    // Отпустил слишком рано -> отмена
+                    
                     remove();
                     return;
                 }
             } else {
-                // Визуал зарядки
+                
                 long elapsed = System.currentTimeMillis() - startTime;
                 Location feet = player.getLocation();
 
@@ -174,7 +174,7 @@ public class Hakuren extends IceAbility implements AddonAbility {
                 }
             }
         } else {
-            // ФАЗА 2: ВЫСТРЕЛ (Полет лавины)
+            
             if (origin.distanceSquared(currentLoc) > range * range) {
                 remove();
                 return;
@@ -182,7 +182,7 @@ public class Hakuren extends IceAbility implements AddonAbility {
 
             currentLoc.add(direction.clone().multiply(speed));
 
-            // НОВОЕ: Если лавина влетает в чужой приват - она рассеивается
+            
             if (GeneralMethods.isRegionProtectedFromBuild(this, currentLoc)) {
                 remove();
                 return;
@@ -190,7 +190,7 @@ public class Hakuren extends IceAbility implements AddonAbility {
 
             Block currentBlock = currentLoc.getBlock();
 
-            // Проверка столкновения со стеной
+            // Проверка стены
             if (currentBlock.getType().isSolid() && !GeneralMethods.isTransparent(currentBlock)) {
                 if (currentLoc.getWorld() != null) {
                     currentLoc.getWorld().playSound(currentLoc, Sound.BLOCK_GLASS_BREAK, 1.5F, 1.0F);
@@ -201,7 +201,7 @@ public class Hakuren extends IceAbility implements AddonAbility {
             }
 
             double distanceTravelled = origin.distance(currentLoc);
-            // Радиус увеличивается по мере полета
+            // Радиус 
             double currentRadius = 1.0 + (distanceTravelled * 0.2);
 
             if (currentLoc.getWorld() != null) {
@@ -214,7 +214,7 @@ public class Hakuren extends IceAbility implements AddonAbility {
                 }
             }
 
-            // Заморозка земли
+            // Зам. земли
             Location ground = currentLoc.clone().subtract(0, 1, 0);
             Vector side = new Vector(-direction.getZ(), 0, direction.getX()).normalize();
             int freezeWidth = (int)(currentRadius * 0.8);
@@ -224,7 +224,7 @@ public class Hakuren extends IceAbility implements AddonAbility {
                 Block b = iceLoc.getBlock();
 
                 if (b.getType() == Material.AIR || !b.getType().isSolid() || isWater(b)) {
-                    // НОВОЕ: Дополнительная проверка на приват для каждого блока следа
+                   
                     if (!GeneralMethods.isRegionProtectedFromBuild(this, iceLoc)) {
                         TempBlock tb = new TempBlock(b, Material.PACKED_ICE);
                         tempBlocks.add(tb);
@@ -233,14 +233,14 @@ public class Hakuren extends IceAbility implements AddonAbility {
                 }
             }
 
-            // Урон и Knockback
+           
             for (Entity entity : GeneralMethods.getEntitiesAroundPoint(currentLoc, currentRadius)) {
-                // НОВОЕ: Игнорируем ArmorStand
+                
                 if (entity instanceof LivingEntity && entity.getEntityId() != player.getEntityId() && !(entity instanceof ArmorStand) && !damagedEntities.contains(entity)) {
                     LivingEntity le = (LivingEntity) entity;
                     damagedEntities.add(le);
 
-                    // НОВОЕ: Разделение урона (мобы / игроки)
+                    
                     if (le instanceof Player) {
                         DamageHandler.damageEntity(le, damage, this);
                     } else {
