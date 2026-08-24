@@ -174,7 +174,7 @@ public class FireComet extends FireAbility implements AddonAbility, Listener {
         }
 
         for (Entity entity : flightLoc.getWorld().getNearbyEntities(flightLoc, 2.5, 2.5, 2.5)) {
-            // Игнорируем самого игрока и стойки для брони (ArmorStand)
+           
             if (entity instanceof LivingEntity && !entity.equals(player) && !(entity instanceof ArmorStand)) {
                 explode();
                 return;
@@ -237,7 +237,7 @@ public class FireComet extends FireAbility implements AddonAbility, Listener {
                             }, regenDelay);
                         }
                     }
-                    // НОВОЕ: Огненный шлейф во время полета
+                    
                     else if (distSq <= (radius + 1.0) * (radius + 1.0)) {
                         Block block = targetBlockLoc.getBlock();
                         if (block.getType().isSolid() && Math.random() < 0.25) {
@@ -368,7 +368,7 @@ public class FireComet extends FireAbility implements AddonAbility, Listener {
                             }, regenDelay);
                         }
                     }
-                    // НОВОЕ: Кольцо огня вокруг кратера
+                    
                     else if (distSq <= (explodeRadius + 1.5) * (explodeRadius + 1.5)) {
                         Block block = targetBlockLoc.getBlock();
                         if (block.getType().isSolid() && Math.random() < 0.35) {
@@ -410,7 +410,7 @@ public class FireComet extends FireAbility implements AddonAbility, Listener {
                     living.damage(damage, player);
                 }
 
-                // НОВОЕ: Увеличено время поджога сущностей с 5 до 8 секунд
+                
                 living.setFireTicks(160);
 
                 Vector push = living.getLocation().toVector().subtract(flightLoc.toVector());
